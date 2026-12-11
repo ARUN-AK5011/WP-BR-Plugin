@@ -1,0 +1,11 @@
+# Normalise line endings so a checkout on any OS keeps LF: WordPress coding
+# standards reject CRLF (Generic.Files.LineEndings), and CRLF coming back on a
+# Windows clone would break the PHPCS run documented in README §12.
+* text=auto eol=lf
+
+# Binary fixtures must never be end-of-line converted.
+*.png  binary
+*.jpg  binary
+*.webp binary
+*.zip  binary
+*.phar binary

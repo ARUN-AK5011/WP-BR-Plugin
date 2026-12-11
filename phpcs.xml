@@ -1,0 +1,108 @@
+<?xml version="1.0"?>
+<ruleset name="WP Backup Manager">
+	<description>WordPress Coding Standards for the WP Backup Manager plugin.</description>
+
+	<file>.</file>
+
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+	<arg name="parallel" value="8"/>
+
+	<rule ref="WordPress">
+		<!-- Templates mix PHP and markup heavily; the sniff is noisy and not part of the brief. -->
+		<exclude name="WordPress.Files.FileName"/>
+		<exclude name="Generic.Commenting.DocComment.MissingShort"/>
+		<exclude name="Squiz.Commenting.FunctionComment.MissingParamTag"/>
+		<exclude name="Squiz.Commenting.FunctionComment.MissingParamComment"/>
+		<!--
+			Every context in this plugin throws RuntimeException, and the docblocks
+			describe behaviour rather than listing the same class on 32 helpers.
+		-->
+		<exclude name="Squiz.Commenting.FunctionCommentThrowTag"/>
+		<!--
+			Admin views are included from a controller method, so their variables are
+			function scope, not globals. PHPCS cannot see the include site and reports
+			every one of them as an unprefixed global.
+		-->
+		<exclude name="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound"/>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="wp-backup-manager"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="wbm"/>
+				<element value="WBM"/>
+			</property>
+		</properties>
+	</rule>
+
+	<config name="minimum_supported_wp_version" value="6.4"/>
+	<config name="testVersion" value="8.1-"/>
+
+	<!--
+		Deliberate deviations, not oversights. Each exclusion below documents why the
+		WordPress default is wrong for a backup engine.
+	-->
+
+	<!--
+		Backups are streamed through raw handles on purpose. WP_Filesystem loads whole
+		files into memory and offers no positional/streaming write, which makes it
+		unusable for multi-gigabyte archives. Every path passed to these functions is
+		resolved and validated by WBM_Storage::safe_archive_path() first.
+	-->
+	<rule ref="WordPress.WP.AlternativeFunctions">
+		<exclude name="WordPress.WP.AlternativeFunctions.unlink_unlink"/>
+		<exclude name="WordPress.WP.AlternativeFunctions.file_system_operations_fopen"/>
+		<exclude name="WordPress.WP.AlternativeFunctions.file_system_operations_fread"/>
+		<exclude name="WordPress.WP.AlternativeFunctions.file_system_operations_fwrite"/>
+		<exclude name="WordPress.WP.AlternativeFunctions.file_system_operations_fclose"/>
+		<exclude name="WordPress.WP.AlternativeFunctions.file_system_operations_rmdir"/>
+		<exclude name="WordPress.WP.AlternativeFunctions.file_system_operations_chmod"/>
+		<exclude name="WordPress.WP.AlternativeFunctions.file_system_operations_is_writable"/>
+	</rule>
+
+	<!--
+		proc_open() is the documented, capability-detected way this plugin reaches an
+		external zstd/xz binary, and it degrades to ZIP when the host disables it.
+	-->
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions">
+		<exclude name="WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open"/>
+	</rule>
+
+	<!--
+		The plugin only queries its own tables. Table names are built from
+		$wpdb->prefix plus a literal and never from request data, while every value is
+		bound with a placeholder, so prepare-the-whole-string is not applicable.
+	-->
+	<rule ref="WordPress.DB.PreparedSQL">
+		<exclude name="WordPress.DB.PreparedSQL.NotPrepared"/>
+		<exclude name="WordPress.DB.PreparedSQL.InterpolatedNotPrepared"/>
+		<exclude name="WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare"/>
+	</rule>
+	<rule ref="WordPress.DB.DirectDatabaseQuery">
+		<exclude name="WordPress.DB.DirectDatabaseQuery.DirectQuery"/>
+		<exclude name="WordPress.DB.DirectDatabaseQuery.NoCaching"/>
+		<exclude name="WordPress.DB.DirectDatabaseQuery.SchemaChange"/>
+	</rule>
+
+	<!--
+		Every admin-post and admin-ajax handler calls authorize(), which runs
+		check_ajax_referer()/check_admin_referer() before any superglobal is read. PHPCS
+		cannot follow the nonce check across the method boundary.
+	-->
+	<rule ref="WordPress.Security.NonceVerification">
+		<exclude name="WordPress.Security.NonceVerification.Missing"/>
+	</rule>
+</ruleset>

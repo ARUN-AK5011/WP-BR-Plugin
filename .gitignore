@@ -1,0 +1,14 @@
+# Local credentials and test environments — never committed.
+.env
+.s3-test.env
+*.env.local
+
+# Tooling downloaded to run the checks (see README §12).
+*.phar
+vendor-phpcs/
+
+# Editor and OS noise.
+.DS_Store
+Thumbs.db
+*.swp
+*.log
